@@ -1,0 +1,111 @@
+{
+  "blob_shas": {
+    ".github/workflows/release-build.yml": "8910b9c5533211a6dc8f7ea82bff9d0a043e278e",
+    ".github/workflows/rust-ci.yml": "555acd60b9756f4a2f3883fa4011d094c6b0c24e",
+    "crates/crypto_provider/src/lib.rs": "817150a165d09324677f28ffe2b903a9ecee50ac",
+    "crates/network/src/lib.rs": "fac5dfe8dba6de9e3d6c19271323e1fb8d674544",
+    "crates/node/Cargo.toml": "d109e85102e930d64c1ce9c0a7f92930a17fbefb",
+    "crates/node/src/fastpay_rpc_v2.rs": "f67fa167daa9cb684aed24ed0401bdbc17bb223a",
+    "crates/node/src/finality_view_recovery.rs": "68e55f57232cd65ff34831d3347e7382123ee72c",
+    "crates/node/src/private_action_rpc.rs": "c82dc01ce8b497887b7dd2b5934911031025476e",
+    "crates/node/src/rpc_cli.rs": "850776cc96c7bb3ef7602d66ceec582f036ae692",
+    "crates/node/src/rpc_http_edge.rs": "ff20b1d70362a903ab8da37ae53d09e00cb826d2",
+    "crates/node/src/rpc_serve_runtime.rs": "5460a496d73c785b1edd92b53a5fa723defb0555",
+    "crates/node/src/transport_cli.rs": "b116cbf32a75e0cdfe0bdb77640552823ef28057",
+    "crates/node/src/transport_protocol.rs": "2d7ac07828d94246a3a59aa5e604bdd0692e64a8",
+    "crates/node/src/transport_runtime.rs": "6ff43de12d7d57d53da879f0ac53765592535b27",
+    "crates/node/src/transport_session.rs": "b4741a630b45023ddc9829600e50dc3e4aca3d67",
+    "crates/node/src/validator_receipt.rs": "71b4dc79f1b4803b57c87d2332ced74146af4e99",
+    "crates/node/tests/keyed_profile_transport.rs": "daaf7ccbf865d0e339eef1f8db24563d10d0c41c",
+    "crates/ordering_fast/src/lib.rs": "68933cd31a82aa8f2935a51986222a1697902587",
+    "crates/rpc_sdk/src/protocol_requests.rs": "348754e018a64024cc9400ad816049d9e506f61c",
+    "crates/types/src/genesis_registry.rs": "013b461530871a2591a7be0c0b43b1a2374b029b",
+    "crates/types/src/validator_profile.rs": "ca123cbdfa256a81c6c1a94f058e981b3b38df8c",
+    "crates/types/src/validator_profile/changes.rs": "20723eaf583a7f135642b28a6f9fad530ebcdbc4",
+    "crates/wallet_wasm/src/unified_kdf.rs": "9bca26a0f4273f4d9b1d5ad453624d10e30efb30",
+    "docs/rpc/methods.md": "8eac98482be41e109fa66c9fdd0477453e4227fe",
+    "docs/rpc/overview.md": "0cd354a952e02061941478139c559489ddca25b6",
+    "docs/runbooks/rpc-method-inventory.json": "daac53a94bb291e0345099813ecab538660ef2a2",
+    "docs/runbooks/rpc-method-inventory.md": "0ba4ca52e893ea777502dff14bdb2fff82d61891",
+    "docs/specs/validator-rpc-profiles-v1.md": "a2056dc4fe73418c0294005c8c577008d9a9696f",
+    "ops/validator-rpc/Caddyfile.public-rpc": "6e798a7b39ea16e6b1bed8be9eee87cebfa7dad1",
+    "ops/validator-rpc/README.md": "b299e4014219953af828d20d644ef96233c46198",
+    "scripts/devnet-validator-profile-check": "a612ba5e75149a39ab31ff8e787dd87be9baaa5c",
+    "wallet-proxy/message-protocol.js": "637c40042159776e39cfd500de9f66c9448f1827",
+    "wallet-proxy/server.js": "12bd803574e31387594200a513177d3f73318015"
+  },
+  "ci": {
+    "note": "CI run URL is recorded here after the first run on the published repo; the repo is created as a separate step after this pack is built.",
+    "run_url": null,
+    "workflow": ".github/workflows/reproduce.yml"
+  },
+  "claims": {
+    "computed_from_published": 1,
+    "measured": 37,
+    "secondary": 2,
+    "total": 44,
+    "untestable": 4
+  },
+  "harness": {
+    "checks": 42,
+    "fail": 0,
+    "mutations_detected": "8/8",
+    "pass": 41,
+    "untestable": 1,
+    "untestable_ids": [
+      "H35b"
+    ]
+  },
+  "live_fleet": {
+    "block_height": 2259,
+    "build_git_revision": "9f04bf2a",
+    "healthz": "HTTP 503 {\"ready\":false} on both hosts",
+    "probed_wib": [
+      "2026-12-07 22:48-22:52",
+      "2026-12-07 22:58-22:59"
+    ],
+    "release": "v0.5.0-devnet2",
+    "release_published_utc": "2026-11-28T19:36:29Z",
+    "release_target": "9f04bf2a22c7b0e74ce927d20c91e9d18def6c16",
+    "replica_ready": false
+  },
+  "pack": "PFTL Transport and RPC Post-Quantum Evidence Pack",
+  "pin": {
+    "author": "Domagoj Ravlic",
+    "branch": "main",
+    "committed_utc": "2026-12-07T13:18:31Z",
+    "head": "044fc97918d8f4e367bbf77842b88c88ecd253ef",
+    "head_short": "044fc979",
+    "parent": "d7559306455e8110d58f1d9e8aa5203f6b5fb843",
+    "pr_568": {
+      "commit": "1d01597dc4c5",
+      "deletions": 1473,
+      "files_changed": 149,
+      "insertions": 14640,
+      "merged_utc": "2026-12-07T10:29:02Z",
+      "title": "Validator suites for the root-key chain profile (#568)"
+    },
+    "repo": "postfiatorg/postfiatl1v2",
+    "subject": "Add the precommit reference read and the refusal tests to the handoff of 7 December (#580)"
+  },
+  "prior_packs_verified": {
+    "network_architecture_pack": "0f7cc17902b1ce9efcdf157102948414f0020d50",
+    "release_signing_evidence_pack": "09864ffdfa1d13f0d040d89bcd8ecae8b84bbd7a",
+    "verified_via": "GitHub API, 2026-12-07 ~22:52 WIB"
+  },
+  "probe_log": "probe-log-20261207.md",
+  "probe_status_bodies": [
+    "probe-status-rpc.json",
+    "probe-status-rpc-reprobe-20261207-2259.json"
+  ],
+  "build_date": "2026-12-07",
+  "run_date": "2026-12-08",
+  "run_timezone": "Asia/Jakarta (WIB)",
+  "signing_method": "GitHub web-flow commits, signed by GitHub's PGP key (verified:true, reason:valid), as with the two prior packs",
+  "tool_versions": {
+    "cargo": "1.95.0 (f2d3ce0bd 2026-03-21)",
+    "git": "2.43.0",
+    "python": "3.12.3",
+    "rustc": "1.95.0 (59807616e 2026-04-14)"
+  }
+}

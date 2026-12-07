@@ -1,0 +1,10 @@
+clean_reproduce: cloning pin 044fc97918d8f4e367bbf77842b88c88ecd253ef to /home/hatch/workspace/scratch/clean-repro.pvVHJo/postfiatl1v2
+clean_reproduce: HEAD 044fc97918d8f4e367bbf77842b88c88ecd253ef
+clean_reproduce: HEAD matches pin
+clean_reproduce: status above (empty = clean clone)
+SUMMARY: 42 checks, 41 PASS, 0 FAIL, 1 UNTESTABLE
+clean_reproduce: harness exit=0
+clean_reproduce: fresh-clone summary (excl. H11) {'total': 41, 'pass': 40, 'fail': 0, 'untestable': 1}
+clean_reproduce: committed summary (excl. H11) {'total': 41, 'pass': 40, 'fail': 0, 'untestable': 1}
+clean_reproduce: H11 fresh=PASS committed=PASS (H11 reads the committed cargo logs via the harness fallback — evidence, not source; the verdict comparison excludes H11)
+REPRODUCIBLE

@@ -1,0 +1,16 @@
+    Finished `release` profile [optimized] target(s) in 3.50s
+     Running tests/keyed_profile_transport.rs (/home/hatch/workspace/scratch/pftl-target/release/deps/keyed_profile_transport-bc7eb8701e53168d)
+
+running 1 test
+INFO transport validator service shielded verifier prewarm start requested=true include_pre_cutover=true
+INFO transport validator service shielded verifier prewarm complete requested=true total_ms=1691.444 swap_warm=true private_egress_warm=true
+INFO transport validator service shielded verifier prewarm start requested=true include_pre_cutover=true
+validator catch-up `validator-0`: from `validator-1`: rpc catch-up status failed: transport catch-up read dial `127.0.0.1:36770` failed after 10000ms connect timeout: 127.0.0.1:36770: Connection refused (os error 111); from `validator-2`: rpc catch-up status failed: transport catch-up read dial `127.0.0.1:36772` failed after 10000ms connect timeout: 127.0.0.1:36772: Connection refused (os error 111)
+INFO transport validator service shielded verifier prewarm complete requested=true total_ms=2193.368 swap_warm=true private_egress_warm=true
+INFO transport validator service shielded verifier prewarm start requested=true include_pre_cutover=true
+validator catch-up `validator-1`: from `validator-2`: rpc catch-up status failed: transport catch-up read dial `127.0.0.1:36772` failed after 10000ms connect timeout: 127.0.0.1:36772: Connection refused (os error 111)
+INFO transport validator service shielded verifier prewarm complete requested=true total_ms=2556.343 swap_warm=true private_egress_warm=true
+test resident_profile_round_certifies_and_delivers_on_keyed_stores ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.06s
+

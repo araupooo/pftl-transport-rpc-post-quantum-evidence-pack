@@ -1,0 +1,9 @@
+M1 DETECTED H1 -> FAIL as expected
+M2 DETECTED H2 -> FAIL as expected
+M3 DETECTED H6 -> FAIL as expected
+M4 DETECTED H25 -> FAIL as expected
+M5 DETECTED H31 -> FAIL as expected
+M6 DETECTED H35 -> FAIL as expected
+M7 DETECTED H36 -> FAIL as expected
+M8 DETECTED H10 -> FAIL as expected
+MUTATIONS: 8/8 DETECTED

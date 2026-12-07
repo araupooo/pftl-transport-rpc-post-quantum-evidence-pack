@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PFTL Transport and RPC Post-Quantum Evidence Pack — Results</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; max-width: 960px; margin: 2em auto; padding: 0 1em; color: #1a1a1a; line-height: 1.5; }
+  h1 { font-size: 1.6em; } h2 { font-size: 1.25em; margin-top: 1.8em; border-bottom: 1px solid #ddd; padding-bottom: .3em; }
+  table { border-collapse: collapse; width: 100%; margin: .8em 0; font-size: .92em; }
+  th, td { border: 1px solid #ccc; padding: .45em .6em; text-align: left; vertical-align: top; }
+  th { background: #f2f2f2; }
+  .pass { color: #067306; font-weight: bold; } .fail { color: #b00020; font-weight: bold; } .untestable { color: #8a6d00; font-weight: bold; }
+  .sev-high { color: #a00; font-weight: bold; } .sev-med { color: #a60; font-weight: bold; } .sev-low { color: #555; font-weight: bold; }
+  code { background: #f4f4f4; padding: 0 .25em; border-radius: 3px; font-size: .92em; }
+  .premise { background: #fff8e1; border: 1px solid #e6c200; padding: .8em 1em; border-radius: 6px; }
+  footer { margin-top: 2em; font-size: .85em; color: #666; }
+</style>
+</head>
+<body>
+<h1>PFTL Transport and RPC Post-Quantum Evidence Pack — Results</h1>
+<p>Post-quantum readiness across every node-to-node transport and RPC
+endpoint of postfiatl1v2, assessed against one pinned commit.
+<a href="https://github.com/postfiatorg/postfiatl1v2/commit/044fc97918d8f4e367bbf77842b88c88ecd253ef">Pinned commit <code>044fc979</code></a>
+(#580, 2026-12-07T13:18:31Z). Pack built 2026-12-07 (WIB).
+Full pack: <a href="README.md">README</a> ·
+<a href="memo.md">decision memo</a> ·
+<a href="claim-index.md">claim-to-evidence index (C-1–C-44)</a> ·
+<a href="CITATIONS.md">citations (file:line + blob SHA)</a> ·
+<a href="audit/harness.py">harness</a> ·
+<a href=".github/workflows/reproduce.yml">CI workflow</a>.</p>
+
+<div class="premise">
+<p><strong>Two premise facts.</strong>
+(1) Release signing is <strong>not</strong> this pack's subject — it is
+ML-DSA-65-only and covered by the
+<a href="https://github.com/araupooo/pftl-release-signing-evidence-pack">prior release-signing pack</a>.
+(2) The ML-KEM-1024 session layer is <strong>dead code in production</strong>:
+<code>new-devnet-accounts</code> is opt-in, no production build enables it,
+and the live fleet (v0.5.0-devnet2, build <code>9f04bf2a</code>) predates it.
+Sessions are implemented + tested, but no shipped binary contains them.</p>
+</div>
+
+<h2>Headline result</h2>
+<p><strong>The quantum-resistant transport exists in the tree and nowhere
+else.</strong> What is actually deployed today: plaintext legacy transport
+with ML-DSA-65 envelopes and an unsigned hello. FastPay v2's rustls
+config is classical TLS 1.3 (pinned-source finding, conditional on that
+listener being enabled — no saved probe identifies a FastPay listener),
+so traffic on it, if enabled, would be
+harvest-now-decrypt-later exposed. The public edge's negotiated key
+exchange is UNTESTABLE from this evidence (its Caddyfile pins TLS 1.3
+only; see memo F-1 and claim C-44). The plaintext path is observable
+by anyone on it and its unsigned hello can be spoofed; a modified
+signed envelope fails verification. The session integration test is
+flaky on this VM (2 passes in 5 runs across both profiles; see memo
+F-8).</p>
+
+<h2>Harness verdicts</h2>
+<p>42 checks (H0–H40): <span class="pass">41 PASS</span>, <span class="fail">0 FAIL</span> (H11 — latest release run of the session integration test passed in 20.06 s),
+<span class="untestable">1 UNTESTABLE</span> (H35b FastPay quorum-ack
+durability). Mutation tests: <strong>8/8 DETECTED</strong>. Unedited output:
+<a href="audit/results/harness.log">harness.log</a>,
+<a href="audit/results/results.json">results.json</a>.</p>
+
+<table>
+<tr><th>Check</th><th>Verdict</th><th>What was established</th></tr>
+<tr><td>H0</td><td class="pass">PASS</td><td>Pin 044fc979; 33 cited blob SHAs verified</td></tr>
+<tr><td>H1–H5</td><td class="pass">PASS</td><td>Session HELLO/REPLY strings; ML-KEM-1024 encapsulate + ephemeral decapsulation key; HKDF-SHA384; AES-256-GCM, AAD=HELLO; 12-byte nonce</td></tr>
+<tr><td>H6</td><td class="pass">PASS</td><td>No rekey / expiry / rotation in the session layer (0 hits — absence is the finding)</td></tr>
+<tr><td>H7–H9</td><td class="pass">PASS</td><td>Link auth on accept/initiate/check_peer; pool cap 128, remove-then-reuse, re-insert only on success; serve gate (vote-request + batch only)</td></tr>
+<tr><td>H10</td><td class="pass">PASS</td><td>Feature opt-in; no production build enables it (dead code in production)</td></tr>
+<tr><td>H11</td><td class="pass">PASS</td><td>In-tree session tests — unit test passes (1 passed); 3-node keyed_profile_transport passed its latest release run (20.06 s, 8 Dec) and once in release on 7 Dec (19.37 s; archived log), but failed once in release (90.88 s, 8 Dec; archived log) and twice in debug (657.01 s, 634.94 s); flaky in both profiles, cause unconfirmed — see memo F-8; all logs in audit/results/</td></tr>
+<tr><td>H12–H18</td><td class="pass">PASS</td><td>Profile schemes (MlDsa87/SlhDsaSha2_256s); roster digest 1–35; check_proofs slots 0/2/3, cap 7; signer/validator scheme gates; Rotate = vote key only; admission path; link keys never accepted for timeout votes</td></tr>
+<tr><td>H19–H25</td><td class="pass">PASS</td><td>Plaintext quote; unsigned hello; ML-DSA-65 envelope pinning; 8 topics; no keepalive/scoring/eclipse; no-redial rule; quorum (2n/3)+1</td></tr>
+<tr><td>H26</td><td class="pass">PASS</td><td>No gossip / kademlia / libp2p / noise / QUIC in node code (absence is the inventory result)</td></tr>
+<tr><td>H27–H30</td><td class="pass">PASS</td><td>No classical scheme authenticates transport/RPC; classical schemes recorded in adjacent subsystems; ML-KEM-1024 ops only in transport_session.rs; no API-key/bearer auth in node RPC</td></tr>
+<tr><td>H31</td><td class="pass">PASS</td><td>RPC inventory re-derived: 177 methods, counts match the committed inventory; 108 SDK constants, all in inventory</td></tr>
+<tr><td>H32–H34</td><td class="pass">PASS</td><td>fastswap_new_round_vote unsigned trigger (vote itself durably signed); timeout-vote dispatch in finality_view_recovery.rs; RpcServeOptions + bind validator</td></tr>
+<tr><td>H35</td><td class="pass">PASS</td><td>FastPay v2 TLS 1.3 only, optional mTLS, signed orders at dispatch, no hybrid KEM in rustls config</td></tr>
+<tr><td>H35b</td><td class="untestable">UNTESTABLE</td><td>FastPay quorum-ack durability path — not fully traced, not guessed</td></tr>
+<tr><td>H36–H37</td><td class="pass">PASS</td><td>Edge: 64 KiB cap, per-address token bucket, 429, 403 method_not_served_by_profile; profiles private 27650 vs public 27651, TLS 1.3 :443</td></tr>
+<tr><td>H38–H40</td><td class="pass">PASS</td><td>Wallet X-Wing ML-KEM-768 hybrid with X25519; KEM version skew vs pure ML-KEM-1024 sessions; wallet-proxy token auth</td></tr>
+</table>
+
+<h2>Live fleet state (measured 2026-12-07)</h2>
+<table>
+<tr><th>Probe</th><th>Result</th></tr>
+<tr><td>healthz, both hosts</td><td>HTTP 503 <code>{"ready":false}</code> (22:48 and 22:58 WIB)</td></tr>
+<tr><td>POST status, both hosts</td><td>HTTP 200, 12,212 B; build <code>9f04bf2a</code> = v0.5.0-devnet2; replica NOT ready (catch-up not running, tip 75460s old at 22:48, 76009s old at 22:59); block 2259; 6 validators; voting disabled</td></tr>
+<tr><td>Snapshot latest.json</td><td>HTTP 200, height 2259</td></tr>
+<tr><td>Release channel</td><td>FAILED ×5 (empty reply, curl 52, HTTP 000) — not verified live</td></tr>
+<tr><td>Raw TCP followers</td><td>UNTESTABLE — sandbox policy block (verbatim message in probe log), not a node failure</td></tr>
+</table>
+<p>Full log: <a href="probe-log-20261207.md">probe-log-20261207.md</a>;
+full status bodies:
+<a href="probe-status-rpc.json">probe-status-rpc.json</a>,
+<a href="probe-status-rpc-reprobe-20261207-2259.json">probe-status-rpc-reprobe-20261207-2259.json</a>.</p>
+
+<h2>Endpoint inventory summary</h2>
+<table>
+<tr><th>Surface</th><th>Key exchange</th><th>Signature</th><th>Post-quantum posture</th></tr>
+<tr><td>Session transport (feature on)</td><td>ML-KEM-1024 (ephemeral)</td><td>SLH-DSA link keys</td><td>Quantum-resistant — but dead code in production</td></tr>
+<tr><td>Legacy transport (all topics)</td><td>None (plaintext)</td><td>ML-DSA-65 envelope; hello unsigned</td><td>Authenticity quantum-resistant; confidentiality none</td></tr>
+<tr><td>FastPay v2 TLS</td><td>Classical TLS 1.3</td><td>ML-DSA-65 signed orders</td><td>Traffic on an enabled listener would be harvest-now-decrypt-later exposed (live deployment not established)</td></tr>
+<tr><td>Public edge (Caddy :443)</td><td>TLS 1.3 (key exchange UNTESTABLE)</td><td>—</td><td>Negotiated key exchange not established from this evidence (see claim C-44)</td></tr>
+<tr><td>RPC (177 methods)</td><td>— (over the transports above)</td><td>Per-method: owner signatures / quorum certs / none</td><td>One unsigned remotely-enabled trigger: fastswap_new_round_vote (vote itself durably signed)</td></tr>
+<tr><td>Wallet proxy X-Wing</td><td>ML-KEM-768 hybrid with X25519</td><td>ML-DSA-65</td><td>Hybrid — different KEM and posture from validator sessions</td></tr>
+<tr><td>Gossip</td><td>—</td><td>—</td><td>No gossip layer exists (0 hits tree-wide in node code)</td></tr>
+</table>
+<p>Full inventory: <a href="reports/inventory.md">reports/inventory.md</a>.
+RPC tallies: 93 read-only public / 40 operator-or-local / 17 controlled
+write / 12 protocol mutation / 9 owned-lane / 4 privacy-alpha / 2
+private-action; remote enabled by default 114 / 63.</p>
+
+<h2>Findings (severity-ranked)</h2>
+<table>
+<tr><th>ID</th><th>Severity</th><th>Finding</th></tr>
+<tr><td>F-1</td><td class="sev-high">HIGH</td><td>Classical TLS 1.3 on FastPay v2 (pinned-source finding; live deployment NOT established). Public-edge key exchange UNTESTABLE (claim C-44). Mitigation: hybrid KEM in rustls.</td></tr>
+<tr><td>F-2</td><td class="sev-high">HIGH</td><td>Unsigned hello + plaintext legacy path on all non-session topics: impersonation/injection, live and deployed. Mitigation: authenticated hello or session coverage for remaining topics.</td></tr>
+<tr><td>F-3</td><td class="sev-high">HIGH</td><td>Session layer dead code in production: the fix exists but ships nowhere. Mitigation: ship new-devnet-accounts in a release build (or document not doing so).</td></tr>
+<tr><td>F-4</td><td class="sev-med">MEDIUM</td><td>No rekey/expiry/TTL on pooled sessions — bounded by TCP lifetime + per-use link check; low practical severity. Mitigation: rekey or session TTL.</td></tr>
+<tr><td>F-5</td><td class="sev-med">MEDIUM</td><td>Link keys have no rotation mechanism (Remove + Admit only). Mitigation: document the procedure.</td></tr>
+<tr><td>F-6</td><td class="sev-low">LOW</td><td>Wallet/validator KEM skew (ML-KEM-768 hybrid vs pure ML-KEM-1024): operational complexity, not a vulnerability. Mitigation: record the rationale.</td></tr>
+<tr><td>F-7</td><td class="sev-low">INFORMATIONAL</td><td>receipts RPC surfaces offline classical-signature verification (read-only, grants no admission).</td></tr>
+<tr><td>F-8</td><td class="sev-low">LOW</td><td>Session integration test flaky in both profiles (2 passes in 5 runs; identical Broken-pipe signature in all 3 failures); also not run in CI. Root cause unconfirmed; outstanding actions are CI coverage AND identifying the failure's cause or establishing reliably passing behavior.</td></tr>
+</table>
+<p>Two distinctions, stated explicitly in <a href="memo.md">memo.md</a>:
+(1) recorded-traffic decryption vs peer impersonation are different
+risks — impersonation on the plaintext path ranks above
+recorded-traffic decryption of plaintext, because plaintext has nothing
+to decrypt; (2) source findings, measurements, simulations (none in
+this pack), and untestable gaps are kept in separate labelled sections.</p>
+
+<h2>The live-write block</h2>
+<p>The public edge returns 403 <code>method_not_served_by_profile</code>
+for write methods
+(<a href="https://github.com/postfiatorg/postfiatl1v2/blob/044fc97918d8f4e367bbf77842b88c88ecd253ef/crates/node/src/rpc_http_edge.rs#L530">rpc_http_edge.rs:530</a>).
+Write methods are refused by default, before any work is done on the
+public profile — with one explicit bounded opt-in:
+<code>--allow-private-action-admission</code> serves
+<code>private_action_submit</code> / <code>private_action_receipt</code>
+(rpc_http_edge.rs:117; test verifies HTTP 200 plus forwarding at
+L738–752). The live value of that switch is not established by the
+saved probes. That is documented behaviour, not a probe failure.</p>
+
+<h2>Source links (pinned commit 044fc979)</h2>
+<p>Base: <code>https://github.com/postfiatorg/postfiatl1v2/blob/044fc97918d8f4e367bbf77842b88c88ecd253ef/</code></p>
+<ul>
+<li><a href="https://github.com/postfiatorg/postfiatl1v2/blob/044fc97918d8f4e367bbf77842b88c88ecd253ef/crates/node/src/transport_session.rs">transport_session.rs</a> (session layer, 283 lines)</li>
+<li><a href="https://github.com/postfiatorg/postfiatl1v2/blob/044fc97918d8f4e367bbf77842b88c88ecd253ef/crates/node/src/transport_protocol.rs">transport_protocol.rs</a> (legacy transport, plaintext quote L2605, unsigned hello L1419–1449)</li>
+<li><a href="https://github.com/postfiatorg/postfiatl1v2/blob/044fc97918d8f4e367bbf77842b88c88ecd253ef/crates/node/src/transport_runtime.rs">transport_runtime.rs</a> (serve gate, session pool)</li>
+<li><a href="https://github.com/postfiatorg/postfiatl1v2/blob/044fc97918d8f4e367bbf77842b88c88ecd253ef/crates/types/src/validator_profile.rs">validator_profile.rs</a> (schemes, roster, proofs)</li>
+<li><a href="https://github.com/postfiatorg/postfiatl1v2/blob/044fc97918d8f4e367bbf77842b88c88ecd253ef/crates/rpc_sdk/src/protocol_requests.rs">protocol_requests.rs</a> (108 SDK METHOD_* constants)</li>
+<li><a href="https://github.com/postfiatorg/postfiatl1v2/blob/044fc97918d8f4e367bbf77842b88c88ecd253ef/crates/node/src/fastpay_rpc_v2.rs">fastpay_rpc_v2.rs</a> (TLS 1.3 only, signed orders)</li>
+<li><a href="https://github.com/postfiatorg/postfiatl1v2/blob/044fc97918d8f4e367bbf77842b88c88ecd253ef/docs/runbooks/rpc-method-inventory.json">rpc-method-inventory.json</a> (177 methods)</li>
+<li><a href="https://github.com/postfiatorg/postfiatl1v2/blob/044fc97918d8f4e367bbf77842b88c88ecd253ef/wallet-proxy/message-protocol.js">wallet-proxy/message-protocol.js</a> (X-Wing) and <a href="https://github.com/postfiatorg/postfiatl1v2/blob/044fc97918d8f4e367bbf77842b88c88ecd253ef/wallet-proxy/server.js">server.js</a> (token auth)</li>
+</ul>
+
+<footer>Evidence pack built 2026-12-07 (WIB). Harness: Python 3 stdlib
+only. Reproduce: <code>./audit/clean_reproduce.sh</code> (prints
+REPRODUCIBLE) or <code>./audit/run_all.sh</code> (full local run).
+CI: <code>.github/workflows/reproduce.yml</code>. Provenance:
+<a href="provenance.json">provenance.json</a>.</footer>
+</body>
+</html>

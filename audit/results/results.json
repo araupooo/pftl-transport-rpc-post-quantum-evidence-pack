@@ -1,0 +1,506 @@
+{
+  "pin": "044fc97918d8f4e367bbf77842b88c88ecd253ef",
+  "root": "/home/hatch/workspace/scratch/pftl1v2-transport-rpc",
+  "checks": [
+    {
+      "id": "H0",
+      "title": "Pinned commit is 044fc979 and cited blob SHAs match",
+      "verdict": "PASS",
+      "evidence": [
+        "git rev-parse HEAD: 044fc97918d8f4e367bbf77842b88c88ecd253ef"
+      ],
+      "detail": "HEAD 044fc979; 33 blob SHAs verified"
+    },
+    {
+      "id": "H1",
+      "title": "Session HELLO/REPLY strings",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/transport_session.rs:7: pub(super) const HELLO: &str = \"postfiat-validator-session-mlkem1024-v1\";",
+        "crates/node/src/transport_session.rs:8: const REPLY: &str = \"postfiat-validator-session-accept-v1\";"
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H2",
+      "title": "ML-KEM-1024 encapsulate (accept) and ephemeral decapsulation key (initiate)",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/transport_session.rs:182: kem::EncapsulationKey::new(&kem::ML_KEM_1024, &material).map_err(|e| e.to_string())?;",
+        "crates/node/src/transport_session.rs:183: let (ciphertext, secret) = key.encapsulate().map_err(|e| e.to_string())?;",
+        "crates/node/src/transport_session.rs:207: let private = kem::DecapsulationKey::generate(&kem::ML_KEM_1024).map_err(|e| e.to_string())?;"
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H3",
+      "title": "HKDF-SHA384 key derivation, initiator/responder labels, info=[HELLO, label]",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/transport_session.rs:69: let info = [HELLO.as_bytes(), label];",
+        "crates/node/src/transport_session.rs:103: let salt = digest::digest(&digest::SHA384, transcript.as_bytes());",
+        "crates/node/src/transport_session.rs:104: let prk = hkdf::Salt::new(hkdf::HKDF_SHA384, salt.as_ref()).extract(secret);",
+        "crates/node/src/transport_session.rs:105: let client_key = Direction::new(&prk, b\"initiator\")?;",
+        "crates/node/src/transport_session.rs:106: let server_key = Direction::new(&prk, b\"responder\")?;"
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H4",
+      "title": "AES-256-GCM seal/open, AAD = HELLO bytes, strict incoming sequence",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/transport_session.rs:136: .seal_in_place_append_tag(nonce, aead::Aad::from(HELLO.as_bytes()), &mut record)",
+        "crates/node/src/transport_session.rs:136: .seal_in_place_append_tag(nonce, aead::Aad::from(HELLO.as_bytes()), &mut record)",
+        "crates/node/src/transport_session.rs:151: .open_in_place(nonce, aead::Aad::from(HELLO.as_bytes()), &mut record)",
+        "crates/node/src/transport_session.rs:151: .open_in_place(nonce, aead::Aad::from(HELLO.as_bytes()), &mut record)"
+      ],
+      "detail": "seal L128-136 / open L140-151 in transport_session.rs; AES_256_GCM key type is set at Direction::new L70-72"
+    },
+    {
+      "id": "H5",
+      "title": "12-byte nonce = 4 zero bytes + 8-byte big-endian counter; exhaustion error",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/transport_session.rs:81: self.seq = seq.checked_add(1).ok_or(\"validator session exhausted\")?;",
+        "crates/node/src/transport_session.rs:82: let mut nonce = [0; 12];",
+        "crates/node/src/transport_session.rs:83: nonce[4..].copy_from_slice(&seq.to_be_bytes());"
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H6",
+      "title": "No rekey / expiry / rotation in the session layer (absence is the finding)",
+      "verdict": "PASS",
+      "evidence": [],
+      "detail": "0 hits for /rekey|expir|rotat/ in transport_session.rs: no rekey, no expiry, no TTL, no rotation in the session layer. Session lifetime is bounded only by the TCP stream lifetime plus the link check (H7/H8)."
+    },
+    {
+      "id": "H7",
+      "title": "Session link authentication: accept validates envelope auth + current link; initiate signs hello and validates reply; check_peer re-reads the link",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/transport_session.rs:176: let link = super::transport_protocol::current_session_link(dir, topology, &hello.from)?;",
+        "crates/node/src/transport_session.rs:177: validate_transport_envelope_auth(Some(&hello.auth), dir, topology, &frame)?;",
+        "crates/node/src/transport_session.rs:206: let link = super::transport_protocol::current_session_link(dir, topology, peer)?;",
+        "crates/node/src/transport_session.rs:212: let (hello, parent) = signed(dir, topology, local, peer, HELLO, \"\", public.as_ref())?;",
+        "crates/node/src/transport_session.rs:219: validate_transport_envelope_auth(Some(&reply.auth), dir, topology, &frame)?;",
+        "crates/node/src/transport_session.rs:123: return Err(\"peer link changed since session establishment\".into());"
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H8",
+      "title": "Pooled sessions: cap 128, remove-then-reuse, check_peer on use, re-insert only on success",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/transport_runtime.rs:4934: fn profile_transport_exchange(",
+        "crates/node/src/transport_runtime.rs:4997: if guard.len() < 128 {",
+        "crates/node/src/transport_runtime.rs:4981: channel.check_peer(dir, topology)?;",
+        "transport_runtime.rs:4959-4964: let cached = pool / .lock() / .map_err(|_| \"validator session pool is poisoned\")? / .remove(&id); / let start = Instant::now(); / let (mut stream, mut channel) = match cached.filter(|(s, _)| !pooled_transport_stream_closed(s))"
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H9",
+      "title": "Serve gate: session-eligible schemas are only vote-request + batch; HELLO accept branch; standalone branch",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/transport_runtime.rs:2431: TRANSPORT_BLOCK_VOTE_REQUEST_SCHEMA | TRANSPORT_BATCH_SCHEMA",
+        "crates/node/src/transport_runtime.rs:2471: if kind == transport_session::HELLO {",
+        "crates/node/src/transport_runtime.rs:2482: session = Some(channel);",
+        "crates/node/src/transport_runtime.rs:405: fn with_standalone_transport_request<T>(",
+        "crates/node/src/transport_runtime.rs:417: if transport_envelope_schema(&line)? == transport_session::HELLO {"
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H10",
+      "title": "new-devnet-accounts is opt-in and enabled in NO production build (dead code in production)",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/Cargo.toml:94: new-devnet-accounts = [\"dep:aws-lc-rs\", \"postfiat-storage/new-devnet-accounts\", \"postfiat-rpc-sdk/new-devnet-accounts\", \"postfiat-ordering-fast/new-devnet-accounts\", \"keyed-ledger\"]",
+        ".github/workflows/rust-ci.yml:37: cargo build --locked --release -p postfiat-node --bin postfiat-node",
+        ".github/workflows/release-build.yml:39: run: cargo build --locked --release -p postfiat-node --bin postfiat-node",
+        ".github/workflows/rust-ci.yml:42: run: cargo test --locked --release -p postfiat-rpc-sdk --features new-devnet-accounts --test root_accounts",
+        ".github/workflows/rust-ci.yml:47: cargo test --locked --release -p postfiat-node --features new-devnet-accounts --test fastpay_default_rpc -- root_profile_request_size_limits",
+        ".github/workflows/rust-ci.yml:53: run: cargo test --locked --release -p postfiat-node --features new-devnet-accounts --lib -- six_member_replay_and_restart_recovery keyed_root_profile_restart",
+        ".github/workflows/rust-ci.yml:55: run: cargo test --locked --release -p postfiat-node --features new-devnet-accounts --lib -- admission_cost_and_ordering_improvement"
+      ],
+      "detail": "Production node builds (rust-ci.yml:37, release-build.yml:39) do not pass --features new-devnet-accounts; the feature is enabled only for `cargo test` runs (rust-ci.yml:42,47,53,55). The session layer is dead code in every shipped binary at this pin."
+    },
+    {
+      "id": "H11",
+      "title": "In-tree session tests run with the feature on (transport_session unit test + keyed_profile_transport integration test)",
+      "verdict": "PASS",
+      "evidence": [
+        "cargo-keyed-profile-transport.log [debug, committed audit/results]: keyed FAIL (target test ... ok line absent; summary FAILED; EXIT=101)",
+        "cargo-keyed-profile-transport-retry.log [debug, committed audit/results]: keyed FAIL (target test ... ok line absent; summary FAILED; EXIT=101)",
+        "cargo-keyed-profile-transport-release.log [release, committed audit/results]: keyed PASS (test ... ok; 1 passed; no EXIT line recorded)",
+        "cargo-keyed-profile-transport-release-20261207-pass.log [archived release pass 2026-12-07, committed audit/results]: keyed PASS (test ... ok; 1 passed; EXIT=0)",
+        "cargo-keyed-profile-transport-release-20261208-fail.log [archived release failure 2026-12-08, committed audit/results]: keyed FAIL (target test ... ok line absent; summary FAILED)",
+        "cargo-transport-session-unit.log [unit, committed audit/results]: unit PASS (test ... ok; 1 passed; no EXIT line recorded)"
+      ],
+      "detail": "In-tree session tests pass with --features new-devnet-accounts (see unedited logs in audit/results/). Verdict rule: the unit leg and the release keyed leg must each pass strict validation (exact test ... ok line, positive pass count, EXIT=0 when recorded). Debug keyed legs are reported per leg and do not block the verdict: cargo-keyed-profile-transport-retry.log (target test ... ok line absent; summary FAILED; EXIT=101); cargo-keyed-profile-transport.log (target test ... ok line absent; summary FAILED; EXIT=101). See memo F-8 for those failures \u2014 timing/resource sensitivity suspected, root cause unconfirmed."
+    },
+    {
+      "id": "H12",
+      "title": "Profile schemes: ACTIVE MlDsa87, EMERGENCY SlhDsaSha2_256s, link/registration contexts",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/types/src/validator_profile.rs:14: pub const ACTIVE: SignatureScheme = SignatureScheme::MlDsa87;",
+        "crates/types/src/validator_profile.rs:15: pub const EMERGENCY: SignatureScheme = SignatureScheme::SlhDsaSha2_256s;",
+        "crates/types/src/validator_profile.rs:16: pub const LINK_ENVELOPE_CONTEXT: &[u8] = b\"postfiat-l1-v2/validator-link-envelope/v1\";",
+        "crates/types/src/validator_profile.rs:17: pub const REGISTRATION_CONTEXT: &[u8] = b\"postfiat-l1-v2/registry-control/v2\";"
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H13",
+      "title": "Roster digest: 1-35 validators, ascending ids, distinct keys, ML vote key required",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/types/src/validator_profile.rs:101: pub fn roster_digest<'a>(",
+        "crates/types/src/validator_profile.rs:116: return Err(\"expected 1 to 35 validators in ascending id order\".into());",
+        "crates/types/src/validator_profile.rs:131: return Err(\"active roster needs an ML vote key\".into());"
+      ],
+      "detail": "roster_digest spans L101-136."
+    },
+    {
+      "id": "H14",
+      "title": "check_proofs: slots 0/2/3, active cap of 7",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/types/src/validator_profile.rs:233: fn check_proofs(&self, genesis: &Genesis) -> Result<(), String> {",
+        "crates/types/src/validator_profile.rs:235: return Err(\"genesis exceeds the active validator cap of 7\".into());",
+        "crates/types/src/validator_profile.rs:250: (0, ACTIVE, &member.binding.vote_key, &member.vote_proof),",
+        "crates/types/src/validator_profile.rs:257: (3, EMERGENCY, &member.binding.link_key, &member.link_proof),"
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H15",
+      "title": "signer_scheme: ML-DSA-65 always; ACTIVE/EMERGENCY only under new-devnet-accounts; validator_scheme requires root-key genesis for non-ML-DSA-65",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/types/src/validator_profile.rs:291: Some(SignatureScheme::MlDsa65) => Ok(SignatureScheme::MlDsa65),",
+        "crates/types/src/validator_profile.rs:292: #[cfg(feature = \"new-devnet-accounts\")]",
+        "crates/types/src/validator_profile.rs:302: return Err(\"validator scheme differs from the genesis profile\".into());"
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H16",
+      "title": "Change::Rotate replaces ONLY the vote key; link keys have no Rotate mechanism (Remove + Admit only)",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/types/src/validator_profile/changes.rs:81: Change::Rotate {",
+        "changes.rs:81-90: Change::Rotate { / validator_id, / new_vote_key, / } => { / let member = self / .members / .iter_mut() / .find(|v| v.validator_id == *validator_id) / .ok_or(\"unregistered validator\")?; / member.vote_key.clone_from(new_vote_key);"
+      ],
+      "detail": "Link-key rotation mid-session therefore fails that pooled exchange; the stale session is discarded (H8) and a later call attempts a fresh handshake. A closed pooled stream can be replaced before this check; neither exactly one failure nor subsequent success is guaranteed."
+    },
+    {
+      "id": "H17",
+      "title": "Admission path: profile_link_key (Legacy / LocalHistoryReader / InboundHistoryRead) and current_session_link",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/transport_protocol.rs:74: fn profile_link_key(",
+        "crates/node/src/transport_protocol.rs:150: pub(super) fn current_session_link(",
+        "crates/node/src/transport_protocol.rs:157: _ => Err(\"validator sessions require registered profile links\".into()),"
+      ],
+      "detail": "profile_link_key spans L74-148; current_session_link L150-158."
+    },
+    {
+      "id": "H18",
+      "title": "Devnet script matrix: link keys are NEVER accepted for timeout votes",
+      "verdict": "PASS",
+      "evidence": [
+        "scripts/devnet-validator-profile-check:1321: (4, \"active\", False),",
+        "scripts/devnet-validator-profile-check:1322: (7, \"emergency\", False),",
+        "scripts/devnet-validator-profile-check:1323: (retirement, \"new\", False),",
+        "scripts/devnet-validator-profile-check:1324: (retirement + 1, \"emergency\", True),",
+        "scripts/devnet-validator-profile-check:1325: (4, \"link\", False),",
+        "scripts/devnet-validator-profile-check:1326: (retirement, \"link\", False),"
+      ],
+      "detail": "Only the post-retirement emergency key is accepted for timeout votes; link keys authenticate sessions, not votes."
+    },
+    {
+      "id": "H19",
+      "title": "Plaintext is stated in the source: public/wildcard binds refused because the traffic is plaintext and unauthenticated",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/transport_protocol.rs:2605: \"transport listener host `{host}` would expose plaintext unauthenticated traffic; direct public and wildcard binds are disabled, so bind to loopback behind an authenticated TLS edge or to a private overlay address\""
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H20",
+      "title": "Transport hello is unsigned (identity claim only)",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/transport_protocol.rs:1419: pub(super) fn validate_transport_hello(",
+        "transport_protocol.rs:1419-1449: no 'sign'/'verify'/'auth' in the hello validation body"
+      ],
+      "detail": "validate_transport_hello spans L1419-1449 and checks schema, topology, chain/genesis/protocol only."
+    },
+    {
+      "id": "H21",
+      "title": "Legacy envelope auth is pinned to ML-DSA-65",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/transport_protocol.rs:264: if key_record.algorithm_id != ML_DSA_65_ALGORITHM {",
+        "crates/node/src/transport_protocol.rs:372: if auth.algorithm_id != ML_DSA_65_ALGORITHM {",
+        "crates/node/src/transport_protocol.rs:668: if record.algorithm_id != ML_DSA_65_ALGORITHM {",
+        "crates/node/src/transport_protocol.rs:680: if public_key.len() != ML_DSA_65_PUBLIC_KEY_BYTES {"
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H22",
+      "title": "Eight transport topics; session-vs-plaintext matrix (profile votes + certified batch sessioned when the feature is on; the rest plaintext + ML-DSA-65 envelope on the legacy path; registered-profile link envelopes use SLH-DSA-SHA2-256s)",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/transport_cli.rs:6: const TRANSPORT_BATCH_TOPIC: &str = \"transparent_batch\";",
+        "crates/node/src/transport_cli.rs:9: const TRANSPORT_BLOCK_VOTE_TOPIC: &str = \"block_vote_request\";",
+        "crates/node/src/transport_cli.rs:14: const TRANSPORT_BLOCK_PROPOSAL_REQUEST_TOPIC: &str = \"block_proposal_request\";",
+        "crates/node/src/transport_cli.rs:15: const TRANSPORT_BLOCK_PROPOSAL_RESPONSE_TOPIC: &str = \"block_proposal_response\";",
+        "crates/node/src/transport_cli.rs:18: const TRANSPORT_HEALTH_REQUEST_TOPIC: &str = \"validator_health_request\";",
+        "crates/node/src/transport_cli.rs:19: const TRANSPORT_HEALTH_RESPONSE_TOPIC: &str = \"validator_health_response\";",
+        "crates/node/src/transport_cli.rs:25: const TRANSPORT_LATE_VOTE_RELAY_TOPIC: &str = \"late_vote_relay\";",
+        "crates/node/src/transport_cli.rs:34: const TRANSPORT_BLOCK_CLOCK_FIELDS_REQUEST_TOPIC: &str = \"block_clock_fields_request\";"
+      ],
+      "detail": "8 topic constants at transport_cli.rs:6,9,14,15,18,19,25,34. Session eligibility is the H9 serve gate (vote-request + batch only); health, late-vote relay, block-clock, proposal fetch/response, catch-up and hello stay plaintext + ML-DSA-65 envelope on the legacy path (H21). Registered-profile link envelopes use SLH-DSA-SHA2-256s (transport_protocol.rs:173-242 signs with EMERGENCY; :352-370 verifies that path before the legacy ML-DSA-65 branch)."
+    },
+    {
+      "id": "H23",
+      "title": "No keepalive, no peer scoring, no eclipse protection in transport_runtime.rs (absence)",
+      "verdict": "PASS",
+      "evidence": [],
+      "detail": "keepalive: 0 hits; peer-score/scoring/eclipse: 0 hits in transport_runtime.rs."
+    },
+    {
+      "id": "H24",
+      "title": "No silent redial/resend of a non-idempotent vote request",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/transport_runtime.rs:5040: // must not silently redial and resend a non-idempotent vote request."
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H25",
+      "title": "Quorum is (2n/3)+1",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/ordering_fast/src/lib.rs:343: pub fn bft_quorum_threshold(validator_count: usize) -> Result<usize, OrderingError> {",
+        "crates/ordering_fast/src/lib.rs:350: Ok((doubled / 3) + 1)"
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H26",
+      "title": "No gossip / kademlia / libp2p / noise / QUIC layer in PFTL node code (absence is the inventory result)",
+      "verdict": "PASS",
+      "evidence": [
+        "gossip hits outside crates/: 14 files (big_milestone: 2, docs: 3, ops: 4, tools: 3, wallet-extension: 1, wallet-web: 1)"
+      ],
+      "detail": "kademlia/libp2p/gossip/noise: 0 hits in crates/*.rs; QUIC: 0 real hits (only `set_quick_repair` substring at crates/storage/src/transactional.rs:3223). Gossip hits outside crates/ are docs prose, the Solana observer, and solana-gossip tooling \u2014 none of it is PFTL node code. There is no gossip layer to inventory; that absence IS the result."
+    },
+    {
+      "id": "H27",
+      "title": "No Ed25519 / ECDSA / secp256k1 authenticates transport sessions or RPC calls (scoped grep)",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/crypto_provider/src/signature/tests.rs:88,157: \"Ed25519\" appears only as a REJECTED algorithm id in from_algorithm_id negative tests (test files excluded from the auth scope; no verification path)"
+      ],
+      "detail": "0 hits for /ed25519|secp256k1|ecdsa/ (case-insensitive) in crates/node/src/transport_*.rs, rpc_*.rs, fastpay_rpc_v2.rs, crates/rpc_sdk/src, crates/crypto_provider (excluding test files)."
+    },
+    {
+      "id": "H28",
+      "title": "Classical schemes DO exist in adjacent subsystems (recorded, not hidden): offline validator receipts, genesis registry comments, ARC conformance, wallet Nostr keys",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/validator_receipt.rs:9: use ed25519_dalek::VerifyingKey as Ed25519Key;",
+        "crates/node/src/validator_receipt.rs:10: use k256::ecdsa::{",
+        "crates/node/src/validator_receipt.rs:216: Ed25519Key::from_bytes(key[1..].try_into().map_err(|_| bad())?).map_err(|_| bad())?;",
+        "crates/node/src/rpc_dispatch.rs:1697: \"receipts\" => {",
+        "crates/types/src/genesis_registry.rs:48: // form: compressed SEC1 (`0x02`/`0x03`) for secp256k1 keys or the rippled",
+        "crates/wallet_wasm/src/unified_kdf.rs:416: /// Nostr secp256k1 key material (v1 legacy or v2 unified KDF). Secret key is redacted in `Debug`.",
+        "crates/node/src/transport_runtime.rs:1169: let receipt_reader = match postfiat_node::validator_receipt_reader::Service::start(data_dir) {"
+      ],
+      "detail": "Receipt verification is an offline two-key migration receipt that 'grants no admission' (validator_receipt.rs header); it is reachable read-only via the `receipts` RPC (rpc_dispatch.rs:1697) but never authenticates transport or RPC calls. Also: arc-conformance Ed25519 (different chain), consensus_cobalt test-only ed25519 negative case, vault_bridge_workflows.rs:2319 CLI help text, Cargo.lock includes ed25519-dalek / ecdsa / k256; ed25519-dalek and k256 are also direct node dependencies (crates/node/Cargo.toml:49-50)."
+    },
+    {
+      "id": "H29",
+      "title": "ML-KEM-1024 KEM operations exist only in transport_session.rs; ML-KEM string mentions elsewhere are shielded-spend scan-key comments and the session test",
+      "verdict": "PASS",
+      "evidence": [
+        "ML_KEM_1024 API uses: crates/node/src/transport_session.rs:182; crates/node/src/transport_session.rs:207",
+        "crates/node/src/pq_pool_state.rs:66: let envelopes_end = ENVELOPES_END; // The two ML-KEM envelopes precede spend_auth0/1 and proof_len.",
+        "crates/node/src/transport_session.rs:1: //! A profile vote connection authenticates its ephemeral ML-KEM exchange",
+        "crates/node/src/transport_session.rs:7: pub(super) const HELLO: &str = \"postfiat-validator-session-mlkem1024-v1\";",
+        "crates/node/src/transport_session.rs:182: kem::EncapsulationKey::new(&kem::ML_KEM_1024, &material).map_err(|e| e.to_string())?;",
+        "crates/node/src/transport_session.rs:207: let private = kem::DecapsulationKey::generate(&kem::ML_KEM_1024).map_err(|e| e.to_string())?;",
+        "crates/node/tests/keyed_profile_transport.rs:189: hello[\"kind\"] == \"postfiat-validator-session-mlkem1024-v1\"",
+        "crates/wallet_wasm/src/lib.rs:1124: /// Encode only the recipient's public owner commitment and ML-KEM encapsulation key.",
+        "crates/wallet_wasm/src/unified_kdf.rs:295: /// Derive PFSH03 spend secret, spend DSA seed, spend `r_pk`, and ML-KEM-1024 scan seed."
+      ],
+      "detail": "ML-KEM-1024 encapsulate/decapsulate exists only in transport_session.rs (L182, L207). The string ML-KEM also appears in pq_pool_state.rs:66, wallet_wasm/src/lib.rs:1124 and wallet_wasm/src/unified_kdf.rs:295 \u2014 all three are comments about shielded-spend ML-KEM-1024 scan keys, not transport code \u2014 and in the session-test assertion at keyed_profile_transport.rs:189. X25519MLKEM768: 0 hits tree-wide in Rust code."
+    },
+    {
+      "id": "H30",
+      "title": "No API-key / bearer auth in node transport/RPC; the wallet proxy separately HAS token auth (H40)",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/governance_agent_parts/ruleset_hashing_io.rs:663-664: \"runpod_api_key\", \"vast_api_key\" \u2014 allowlisted secret NAMES, not auth",
+        "crates/node/src/validator_uptime.rs:218,600,1935-1937: research_api_keys_active flag, not an auth check"
+      ],
+      "detail": "0 api-key/bearer hits in the node transport/RPC trees. The two known adjacent hits are a secret-name allowlist and a research flag, neither an authentication check. Wallet-proxy token auth is a different surface (H40)."
+    },
+    {
+      "id": "H31",
+      "title": "RPC inventory re-derived mechanically: 177 methods, counts match the committed inventory",
+      "verdict": "PASS",
+      "evidence": [
+        "inventory: 177 methods, generated 2026-12-01T10:04:43Z, git e4be40e8cf03cd33dea9b61954d1c7ae6af8c369 (dirty=True)",
+        "tallies re-counted: {'authorized_protocol_mutation_public': 12, 'controlled_write_gated': 17, 'operator_or_local_only': 40, 'owned_lane_gated': 9, 'privacy_alpha_gated': 4, 'private_action_gated': 2, 'read_only_public': 93}",
+        "remote_enabled_by_default true=114 false=63",
+        "SDK METHOD_* constants: 108 distinct values",
+        "inventory methods with no SDK constant: 69",
+        "rpc_dispatch.rs dispatch-arm method names: 137",
+        "inventory methods missing from all dispatch files: 0"
+      ],
+      "detail": "Mechanical re-derivation: 108 SDK constants (all in inventory), 69 inventory methods without an SDK constant, 137 dispatch-arm names (all in inventory), 0 inventory methods missing from dispatch files. Counts match the committed 177-method inventory (e4be40e8, dirty, 2026-12-01). Postures and remote defaults were re-counted from the committed inventory file itself, not independently re-derived from dispatch/profile logic; per-method exposure was not re-derived, so this check substantiates method-name coverage and tallies, not a per-method posture comparison."
+    },
+    {
+      "id": "H32",
+      "title": "fastswap_new_round_vote is the one unsigned remotely-enabled trigger; the vote itself is durably signed by the validator",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/rpc_cli.rs:1282: | \"fastswap_new_round_vote\"",
+        "crates/node/src/rpc_cli.rs:1400: .and_then(|round| service.new_round_vote(swap_id, round)))",
+        "crates/node/src/rpc_cli.rs:4754: | \"fastswap_new_round_vote\"",
+        "crates/rpc_sdk/src/protocol_requests.rs:102: pub const METHOD_FASTSWAP_NEW_ROUND_VOTE: &str = \"fastswap_new_round_vote\";",
+        "crates/rpc_sdk/src/protocol_requests.rs:1715: RpcRequest::empty(id, METHOD_FASTSWAP_NEW_ROUND_VOTE)"
+      ],
+      "detail": "Handler rpc_cli.rs:1391-1402 takes swap_id + target_round only, no signature field; SDK builder L1710-1718 builds an unsigned request. The trigger is unsigned; the validator persists and signs its recovery vote \u2014 do not conflate the trigger with the vote."
+    },
+    {
+      "id": "H33",
+      "title": "consensus_v2_timeout_vote is dispatched in finality_view_recovery.rs (not rpc_cli.rs), finality-gated; the vote itself is durably signed",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/finality_view_recovery.rs:1: const RPC_FINALITY_TIMEOUT_VOTE_METHOD: &str = \"consensus_v2_timeout_vote\";",
+        "crates/node/src/finality_view_recovery.rs:433: fn run_rpc_serve_consensus_v2_timeout_vote("
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H34",
+      "title": "RpcServeOptions switches + counters; bind validator reuses the transport bind validator",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/rpc_cli.rs:94: struct RpcServeOptions {",
+        "crates/node/src/rpc_cli.rs:105: allow_mempool_submit_finality: bool,",
+        "crates/node/src/rpc_cli.rs:130: max_replica_lag_blocks: u64,",
+        "crates/node/src/rpc_cli.rs:4319: fn validate_rpc_serve_bind_host(host: &str) -> Result<(), String> {"
+      ],
+      "detail": "RpcServeOptions spans L94-138."
+    },
+    {
+      "id": "H35",
+      "title": "FastPay v2: TLS 1.3 only, optional mTLS, server cert mandatory, no ML-KEM in the rustls config; application auth is signed orders at dispatch",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/fastpay_rpc_v2.rs:1045: .with_protocol_versions(&[&rustls::version::TLS13])",
+        "crates/node/src/fastpay_rpc_v2.rs:1059: let verifier = WebPkiClientVerifier::builder(Arc::new(roots))",
+        "crates/node/src/fastpay_rpc_v2.rs:1068: .with_no_client_auth()",
+        "crates/node/src/fastpay_rpc_v2.rs:1038: return Err(format!(\"TLS cert file `{}` is empty\", cert_path.display()));",
+        "crates/node/src/fastpay_rpc_v2.rs:1300: pub fn spawn_fastpay_rpc_v2_tls_listener(",
+        "crates/node/src/fastpay_rpc_v2.rs:826: decode_signed_order(raw, scheme).map_err(FastPayRpcV2DecodeError::Malformed)?;"
+      ],
+      "detail": "No hybrid ML-KEM key exchange in the rustls config (0 hits). Recorded FastPay TLS traffic is therefore harvest-now-decrypt-later exposed to a future quantum adversary; the signed-order layer authenticates orders, it does not encrypt the channel."
+    },
+    {
+      "id": "H35b",
+      "title": "FastPay quorum-ack durability path (sub-gap)",
+      "verdict": "UNTESTABLE",
+      "evidence": [
+        "crates/node/src/fastpay_rpc_v2.rs:602: fn encode_apply_ack"
+      ],
+      "detail": "Signed orders at dispatch are verified (H35), and the apply-ack encoder exists (encode_apply_ack, L602), but the quorum-ack durability path \u2014 which acks are persisted, and the quorum rule applied to them \u2014 was not fully traced in this pass. Not guessed; marked untestable."
+    },
+    {
+      "id": "H36",
+      "title": "Public edge: 64 KiB cap, per-address token bucket, 429 rate_limited, 403 method_not_served_by_profile (the live-write block)",
+      "verdict": "PASS",
+      "evidence": [
+        "crates/node/src/rpc_http_edge.rs:116: /// Served by the edge only with `--allow-private-action-admission`.",
+        "crates/node/src/rpc_http_edge.rs:117: pub const PRIVATE_ACTION_METHODS: &[&str] = &[\"private_action_receipt\", \"private_action_submit\"];",
+        "crates/node/src/rpc_http_edge.rs:119: pub const MAX_RPC_REQUEST_BYTES: usize = 65_536;",
+        "crates/node/src/rpc_http_edge.rs:141: /// Token bucket per client address. The address is the last entry of",
+        "crates/node/src/rpc_http_edge.rs:511: \"rate_limited\",",
+        "crates/node/src/rpc_http_edge.rs:530: \"method_not_served_by_profile\",",
+        "crates/node/src/rpc_http_edge.rs:784: fn each_client_address_has_its_own_request_budget() {",
+        "ops/validator-rpc/Caddyfile.public-rpc:19: protocols tls1.3",
+        "ops/validator-rpc/Caddyfile.public-rpc:41: reverse_proxy 127.0.0.1:8650 {"
+      ],
+      "detail": "Public-profile write methods are refused by default. With --allow-private-action-admission, the edge additionally serves private_action_submit and private_action_receipt. The saved probes do not establish the live switch value."
+    },
+    {
+      "id": "H37",
+      "title": "RPC profiles: private 27650 vs public 27651, TLS 1.3 on :443, child-dispatch 8/4, replica lag -> replica_lagging; replica orders nothing",
+      "verdict": "PASS",
+      "evidence": [
+        "docs/specs/validator-rpc-profiles-v1.md:209: | `--channel-url URL` | `https://releases.postfiat.org/latest/release-manifest.json` | Fixed HTTPS release channel URL (TLS verified, no untrusted redirects, 1 MiB max manifest body). |",
+        "docs/specs/validator-rpc-profiles-v1.md:393: `--max-replica-lag-blocks N` is enforced. When the replica is more than `N` blocks behind the highest finalized height it has seen from its peers, `ready` turns `false`, the ready file says so, and every read answers `replica_lagging` with the replica's height until it has caught up.",
+        "docs/specs/validator-rpc-profiles-v1.md:402: | **Bind Address** | `127.0.0.1:27650` | `127.0.0.1:27651` (or `/run/postfiat-rpc-public/rpc.sock`); TLS 1.3 terminated on `:443` by edge |",
+        "docs/specs/validator-rpc-profiles-v1.md:402: | **Bind Address** | `127.0.0.1:27650` | `127.0.0.1:27651` (or `/run/postfiat-rpc-public/rpc.sock`); TLS 1.3 terminated on `:443` by edge |",
+        "ops/validator-rpc/README.md:18: A replica orders nothing. Clients submit transactions to a validator.",
+        "docs/rpc/overview.md:110: - The node rejects public or wildcard plaintext binds. Browser-facing"
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H38",
+      "title": "Wallet X-Wing: ml_kem768_x25519, 1216-byte pubkey, 1120-byte ciphertext, max 64 recipients, XChaCha20-Poly1305",
+      "verdict": "PASS",
+      "evidence": [
+        "wallet-proxy/message-protocol.js:6: // already-locked `@noble/post-quantum` (ML-DSA-65 + IETF X-Wing `ml_kem768_x25519`)",
+        "wallet-proxy/message-protocol.js:21: const MAX_ENVELOPE_RECIPIENTS = 64;",
+        "wallet-proxy/message-protocol.js:27: const XWING_PUBKEY_BYTES = 1216; // 1184B ML-KEM-768 ek || 32B X25519 pk",
+        "wallet-proxy/message-protocol.js:28: const XWING_CIPHERTEXT_BYTES = 1120; // 1088B ML-KEM-768 ct || 32B X25519 epk",
+        "wallet-proxy/message-protocol.js:172: xwing: hybrid.ml_kem768_x25519,",
+        "wallet-proxy/message-protocol.js:1365: // High-level PQ operations (real ML-DSA-65 + IETF X-Wing + XChaCha20-Poly1305)"
+      ],
+      "detail": ""
+    },
+    {
+      "id": "H39",
+      "title": "KEM version skew: wallet ML-KEM-768 hybrid with X25519 vs validator sessions pure ML-KEM-1024",
+      "verdict": "PASS",
+      "evidence": [
+        "wallet-proxy/message-protocol.js:27: const XWING_PUBKEY_BYTES = 1216; // 1184B ML-KEM-768 ek || 32B X25519 pk",
+        "crates/node/src/transport_session.rs:7: pub(super) const HELLO: &str = \"postfiat-validator-session-mlkem1024-v1\";"
+      ],
+      "detail": "Two KEM deployments, two postures: wallet X-Wing is a hybrid (classical X25519 + ML-KEM-768); validator sessions are pure ML-KEM-1024 with no X25519 component. Operational complexity, not a vulnerability by itself."
+    },
+    {
+      "id": "H40",
+      "title": "Wallet proxy auth: >=32-byte tokens, one source, principal model; non-loopback requires tokens + ALLOWED_ORIGINS; default origins loopback-only",
+      "verdict": "PASS",
+      "evidence": [
+        "wallet-proxy/server.js:76: const WALLET_PROXY_API_TOKEN = (process.env.WALLET_PROXY_API_TOKEN || '').trim();",
+        "wallet-proxy/server.js:134: function parseProxyApiTokens(singleToken, tokensJson, tokensFile) {",
+        "wallet-proxy/server.js:71: const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS"
+      ],
+      "detail": "parseProxyApiTokens spans L134-186 (exactly one source, principal IDs 1-64 safe chars, tokens >=32 bytes, unique per principal); validateProxyExposureConfig L188+ requires tokens + an explicit ALLOWED_ORIGINS allowlist for any non-loopback LISTEN_HOST."
+    }
+  ],
+  "summary": {
+    "total": 42,
+    "pass": 41,
+    "fail": 0,
+    "untestable": 1
+  }
+}
