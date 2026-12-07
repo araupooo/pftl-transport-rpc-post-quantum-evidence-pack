@@ -40,7 +40,7 @@ jobs:
           git -C "$PFTL_CHECKOUT" checkout --quiet "$PIN"
           git -C "$PFTL_CHECKOUT" rev-parse HEAD
       - name: Clean-room reproduction (retain fresh outputs)
-        run: CLEAN_REPRO_OUT="$GITHUB_WORKSPACE/fresh-results" ./audit/clean_reproduce.sh
+        run: CLEAN_REPRO_OUT="$GITHUB_WORKSPACE/fresh-results" bash audit/clean_reproduce.sh
       - name: Harness self-tests
         run: python3 audit/harness.py --self-test
       - name: Mutation tests (explicit checkout)
