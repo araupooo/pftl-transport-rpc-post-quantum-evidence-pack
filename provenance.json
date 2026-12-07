@@ -101,7 +101,7 @@
   "build_date": "2026-12-07",
   "run_date": "2026-12-08",
   "run_timezone": "Asia/Jakarta (WIB)",
-  "signing_method": "GitHub web-flow commits, signed by GitHub's PGP key (verified:true, reason:valid), as with the two prior packs",
+  "signing_method": "Snapshot commit 6e5be287e35b9e9ba728db102d7e6760df16d3cf created via the GitHub API as dontol (araupo112@gmail.com); workflow commit e512485847355bcac53411a64faacc13c21d893b created via the GitHub web UI (web-flow, committer GitHub noreply@github.com). The snapshot push does not preserve Unix executable bits, so scripts are invoked via bash (see README.md and .github/workflows/reproduce.yml). Verification badges are shown on the commit pages.",
   "tool_versions": {
     "cargo": "1.95.0 (f2d3ce0bd 2026-03-21)",
     "git": "2.43.0",
