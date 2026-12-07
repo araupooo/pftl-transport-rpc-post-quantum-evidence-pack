@@ -1,0 +1,61 @@
+name: reproduce
+
+# Clean-room reproduction: provision one pinned postfiatl1v2 checkout,
+# clone the pin fresh and run the static harness against it, run the
+# mutation tests against the provisioned checkout, and upload the FRESH
+# outputs (not only the committed audit/results/).
+#
+# The mutation step needs a real checkout: mutate.py hardlink-copies it
+# and its --root must be passed explicitly — the local default
+# (~/workspace/scratch/...) does not exist on a clean runner. The
+# clean-room clone is deleted on exit by clean_reproduce.sh, so the
+# provisioned checkout is the one the mutations run against, and the
+# fresh harness outputs are retained via CLEAN_REPRO_OUT and uploaded.
+#
+# No credentials, no Rust toolchain needed for the harness leg (the
+# in-tree session tests are a separate, heavier step and are NOT run in
+# CI — see run_all.sh for the full local run).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  PIN: 044fc97918d8f4e367bbf77842b88c88ecd253ef
+  PFTL_CHECKOUT: ${{ github.workspace }}/postfiatl1v2-checkout
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this pack
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Provision pinned postfiatl1v2 checkout
+        run: |
+          git clone --quiet https://github.com/postfiatorg/postfiatl1v2.git "$PFTL_CHECKOUT"
+          git -C "$PFTL_CHECKOUT" checkout --quiet "$PIN"
+          git -C "$PFTL_CHECKOUT" rev-parse HEAD
+      - name: Clean-room reproduction (retain fresh outputs)
+        run: CLEAN_REPRO_OUT="$GITHUB_WORKSPACE/fresh-results" ./audit/clean_reproduce.sh
+      - name: Harness self-tests
+        run: python3 audit/harness.py --self-test
+      - name: Mutation tests (explicit checkout)
+        run: python3 audit/mutate.py --root "$PFTL_CHECKOUT"
+      - name: Verify digests
+        run: python3 audit/digests.py --check
+      - name: Upload fresh reproduction outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fresh-reproduction
+          path: fresh-results/
+      - name: Upload committed harness results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harness-results
+          path: audit/results/
