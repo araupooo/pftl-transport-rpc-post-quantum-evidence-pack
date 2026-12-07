@@ -121,12 +121,12 @@ from dispatch/profile logic (see H31).
 ```bash
 git clone <this repo>
 cd <this repo>
-./audit/clean_reproduce.sh
+bash audit/clean_reproduce.sh
 # Clones the pinned postfiatl1v2 commit to a fresh temp dir, verifies
 # HEAD + blob SHAs, runs the harness, and prints REPRODUCIBLE when the
 # verdicts match the committed results. No credentials needed.
 
-./audit/run_all.sh
+bash audit/run_all.sh
 # Full local run: static harness + in-tree session tests with the
 # feature flag on + harness self-tests + mutation tests + digests.
 # Needs a Rust toolchain (repo pins 1.95.0) and network for crates.io
