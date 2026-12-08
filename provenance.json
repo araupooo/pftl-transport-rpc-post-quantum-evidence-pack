@@ -36,7 +36,7 @@
   },
   "ci": {
     "note": "CI run URL is recorded here after the first run on the published repo; the repo is created as a separate step after this pack is built.",
-    "run_url": null,
+    "run_url": "https://github.com/araupooo/pftl-transport-rpc-post-quantum-evidence-pack/actions/runs/47951777235",
     "workflow": ".github/workflows/reproduce.yml"
   },
   "claims": {
